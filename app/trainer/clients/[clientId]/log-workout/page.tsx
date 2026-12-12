@@ -7,6 +7,7 @@ import { saveWorkoutToLibrary } from "@/app/actions/clients";
 import { buildSetKey, isCountedReps, parseRepsInput, parseWeightInput, repsInputMode, repsToText, totalVolumeLbs, volumeComparison, weightToNumber, type Side } from "@/lib/workout-utils";
 import { HomeLink } from "@/app/components/HomeLink";
 import { gymToday } from "@/lib/time";
+import { getYouTubeId } from "@/lib/youtube";
 import { activeWeekFor, currentProgramWeek } from "@/lib/program-week";
 
 type ExerciseRow = {
@@ -22,7 +23,7 @@ type ExerciseRow = {
   weight_type: string | null;
   group_id: number | null;
   group_round_rest_seconds: number | null;
-  exercise_library: { video_url: string | null; instructions: string | null } | null;
+  exercise_library: { video_url: string | null; youtube_url: string | null; instructions: string | null } | null;
 };
 
 type SetKey = string;
@@ -152,7 +153,7 @@ export default function TrainerLogWorkoutPage() {
     const supabase = createClient();
     const [{ data: exs }, { data: recentLog }] = await Promise.all([
       supabase.from("exercises")
-        .select("id, name, sets, reps, rest_seconds, notes, order, is_unilateral, suggested_weight, weight_type, group_id, group_round_rest_seconds, exercise_library(video_url, instructions)")
+        .select("id, name, sets, reps, rest_seconds, notes, order, is_unilateral, suggested_weight, weight_type, group_id, group_round_rest_seconds, exercise_library(video_url, youtube_url, instructions)")
         .eq("workout_id", w.id).order("order"),
       supabase.from("workout_logs")
         .select("id")
@@ -210,7 +211,7 @@ export default function TrainerLogWorkoutPage() {
       rest_seconds: 60,
       order: exercises.length,
       exercise_library_id: lib.id,
-    }).select("id, name, sets, reps, rest_seconds, notes, order, is_unilateral, suggested_weight, weight_type, group_id, group_round_rest_seconds, exercise_library(video_url, instructions)").single();
+    }).select("id, name, sets, reps, rest_seconds, notes, order, is_unilateral, suggested_weight, weight_type, group_id, group_round_rest_seconds, exercise_library(video_url, youtube_url, instructions)").single();
     setAddingEx(false);
     if (insErr || !data) { setError(insErr?.message ?? "Couldn't add that exercise."); return; }
     const row = data as unknown as ExerciseRow & { exercise_library: unknown };
@@ -1046,9 +1047,21 @@ function HistoryModal({ ex, sessions, loading, onClose }: { ex: ExerciseRow; ses
           <button onClick={onClose} style={{ background: "#F4F7FA", border: "none", borderRadius: 8, padding: "8px 12px", cursor: "pointer", fontSize: 16, color: "#6B7A8D" }}>✕</button>
         </div>
         <div style={{ overflowY: "auto", padding: "14px 20px 32px", display: "flex", flexDirection: "column", gap: 14 }}>
-          {ex.exercise_library?.video_url && (
+          {/* An uploaded file plays inline; a YouTube demo needs the embed. This
+              page used to render only the file, so library entries whose demo
+              lives on YouTube showed no video at all. */}
+          {ex.exercise_library?.video_url ? (
             <video src={ex.exercise_library.video_url} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 260, borderRadius: 12, background: "#000" }} />
-          )}
+          ) : getYouTubeId(ex.exercise_library?.youtube_url) ? (
+            <div style={{ borderRadius: 12, overflow: "hidden", background: "#000", aspectRatio: "16/9" }}>
+              <iframe
+                src={`https://www.youtube.com/embed/${getYouTubeId(ex.exercise_library?.youtube_url)}`}
+                style={{ width: "100%", height: "100%", border: "none" }}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </div>
+          ) : null}
           {(ex.exercise_library?.instructions || ex.notes) && (
             <div style={{ background: "#F8FAFB", borderRadius: 12, padding: "12px 14px", fontSize: 14, color: "#6B7A8D", whiteSpace: "pre-wrap" }}>
               {[ex.exercise_library?.instructions, ex.notes].filter(Boolean).join("\n\n")}

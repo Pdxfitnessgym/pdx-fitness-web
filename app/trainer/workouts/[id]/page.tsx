@@ -366,8 +366,11 @@ export default function StandaloneWorkoutEditorPage() {
         {exercises.map((ex, idx) => {
           const isExpanded = expandedId === ex.id;
           const edit = edits[ex.id];
-          const vidUrl = ex.exercise_library?.video_url ?? ex.exercise_library?.youtube_url;
-          const ytId = vidUrl ? getYouTubeId(vidUrl) : null;
+          // An uploaded file and a YouTube link are different renderers. Coalescing
+          // them into one variable fed storage URLs to getYouTubeId, which returned
+          // null, so uploaded videos showed nothing here.
+          const vidUrl = ex.exercise_library?.video_url ?? null;
+          const ytId = !vidUrl ? getYouTubeId(ex.exercise_library?.youtube_url) : null;
 
           return (
             <div key={ex.id} style={{ background: "#fff", borderRadius: 14, border: `1px solid ${isExpanded ? "#1B68B4" : "#E2EAF0"}`, overflow: "hidden", transition: "border-color 0.15s" }}>
@@ -380,13 +383,21 @@ export default function StandaloneWorkoutEditorPage() {
                   {idx + 1}
                 </div>
 
-                {ytId && (
+                {vidUrl ? (
+                  <video
+                    src={vidUrl}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    style={{ width: 44, height: 33, borderRadius: 6, objectFit: "cover", flexShrink: 0, background: "#000" }}
+                  />
+                ) : ytId ? (
                   <img
                     src={`https://img.youtube.com/vi/${ytId}/default.jpg`}
                     alt=""
                     style={{ width: 44, height: 33, borderRadius: 6, objectFit: "cover", flexShrink: 0 }}
                   />
-                )}
+                ) : null}
 
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 15, fontWeight: 700, color: "#0D1827", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -407,7 +418,10 @@ export default function StandaloneWorkoutEditorPage() {
               {/* Expanded editor */}
               {isExpanded && edit && (
                 <div style={{ borderTop: "1px solid #EFF6FF", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
-                  {ytId && (
+                  {vidUrl ? (
+                    <video src={vidUrl} controls playsInline preload="metadata"
+                      style={{ width: "100%", borderRadius: 10, maxHeight: 220, background: "#000" }} />
+                  ) : ytId ? (
                     <div style={{ borderRadius: 10, overflow: "hidden", background: "#000", aspectRatio: "16/9" }}>
                       <iframe
                         src={`https://www.youtube.com/embed/${ytId}`}
@@ -416,7 +430,7 @@ export default function StandaloneWorkoutEditorPage() {
                         allowFullScreen
                       />
                     </div>
-                  )}
+                  ) : null}
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                     {[
