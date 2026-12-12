@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ClientBottomNav } from "@/app/components/ClientBottomNav";
 import { CalendarSyncCard } from "@/app/components/CalendarSyncCard";
+import { CancelWorkoutButton } from "@/app/components/CancelWorkoutButton";
 import { formatGymDate, gymDayOfMonth, gymMonthRange, gymToday, gymYearMonth } from "@/lib/time";
 import { activeWeekFor, currentProgramWeek, hasGuideContent, type WeekGuide } from "@/lib/program-week";
 
@@ -232,20 +233,27 @@ export default async function ClientWorkoutsPage({
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
               {unfinished.map(u => (
-                <Link
+                // The Finish link and the Cancel button are siblings — a button
+                // nested inside the link would swallow one of the two taps.
+                <div
                   key={u.id}
-                  href={`/client/workouts/${u.workoutId}?resume=${u.id}`}
-                  style={{ background: "#fff", borderRadius: 10, border: "1px solid #FDE68A", padding: "11px 13px", textDecoration: "none", display: "flex", alignItems: "center", gap: 11 }}
+                  style={{ background: "#fff", borderRadius: 10, border: "1px solid #FDE68A", padding: "11px 13px", display: "flex", alignItems: "center", gap: 11 }}
                 >
-                  <span style={{ fontSize: 17, flexShrink: 0 }}>⏳</span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0D1827" }}>{u.name}</span>
-                    <span style={{ display: "block", fontSize: 12, color: "#92400E" }}>
-                      {formatGymDate(u.startedAt)} · {u.sets} set{u.sets === 1 ? "" : "s"} saved
+                  <Link
+                    href={`/client/workouts/${u.workoutId}?resume=${u.id}`}
+                    style={{ flex: 1, minWidth: 0, textDecoration: "none", display: "flex", alignItems: "center", gap: 11 }}
+                  >
+                    <span style={{ fontSize: 17, flexShrink: 0 }}>⏳</span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0D1827" }}>{u.name}</span>
+                      <span style={{ display: "block", fontSize: 12, color: "#92400E" }}>
+                        {formatGymDate(u.startedAt)} · {u.sets} set{u.sets === 1 ? "" : "s"} saved
+                      </span>
                     </span>
-                  </span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: "#B45309", flexShrink: 0 }}>Finish →</span>
-                </Link>
+                    <span style={{ fontSize: 13, fontWeight: 800, color: "#B45309", flexShrink: 0 }}>Finish →</span>
+                  </Link>
+                  <CancelWorkoutButton logId={u.id} sets={u.sets} />
+                </div>
               ))}
             </div>
           </div>

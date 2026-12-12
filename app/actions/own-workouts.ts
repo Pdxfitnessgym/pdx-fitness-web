@@ -42,3 +42,36 @@ export async function createOwnWorkout(formData: FormData) {
   // Straight into the builder — a brand new workout has no exercises yet
   redirect(`/client/workouts/${workout.id}/build`);
 }
+
+// Throws away a session the client started and doesn't want to finish. Verified
+// against RLS: a client may delete their own workout_logs, and set_logs cascade,
+// so the logged sets go with it.
+//
+// Refuses a completed session — this is for abandoning work in progress, not for
+// erasing history. The trainer's own delete handles that case.
+export async function cancelWorkoutLog(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const logId = formData.get("log_id") as string;
+  if (!logId) redirect("/client/workouts?error=cancel_failed");
+
+  // A delete RLS refuses removes nothing and reports no error, so go by the rows
+  // that came back rather than assuming it worked. Scoping to this client and to
+  // an unfinished session means a wrong id deletes nothing instead of something.
+  const { data: removed, error } = await supabase
+    .from("workout_logs")
+    .delete()
+    .eq("id", logId)
+    .eq("client_id", user.id)
+    .is("completed_at", null)
+    .select("id");
+
+  if (error) redirect("/client/workouts?error=cancel_failed");
+  if (!removed?.length) redirect("/client/workouts?error=cancel_not_allowed");
+
+  revalidatePath("/client/workouts");
+  revalidatePath("/client");
+  redirect("/client/workouts?cancelled=1");
+}
