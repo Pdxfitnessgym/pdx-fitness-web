@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { saveWorkoutToLibrary } from "@/app/actions/clients";
-import { buildSetKey, isCountedReps, parseRepsInput, parseWeightInput, repsInputMode, repsToText, totalVolumeLbs, volumeComparison, weightToNumber, type Side } from "@/lib/workout-utils";
+import { buildSetKey, isCountedReps, parseRepsInput, parseWeightInput, repsColumnLabel, repsInputMode, repsToText, totalVolumeLbs, volumeComparison, weightToNumber, type Side } from "@/lib/workout-utils";
 import { HomeLink } from "@/app/components/HomeLink";
 import { gymToday } from "@/lib/time";
 import { getYouTubeId } from "@/lib/youtube";
@@ -588,7 +588,7 @@ export default function TrainerLogWorkoutPage() {
           {ex.is_unilateral ? (
             <>
               <div style={{ display: "grid", gridTemplateColumns: "44px 36px 1fr 1fr 64px", gap: 6, padding: "6px 0", marginBottom: 4 }}>
-                <div style={colHdr}>Set</div><div style={colHdr}>Side</div><div style={colHdr}>Reps done</div><div style={colHdr}>Weight</div><div />
+                <div style={colHdr}>Set</div><div style={colHdr}>Side</div><div style={colHdr}>{repsColumnLabel(ex.reps)}</div><div style={colHdr}>Weight</div><div />
               </div>
               {Array.from({ length: ex.sets }, (_, i) => i + 1).map(setNum => {
                 const bothDone = !!logged[buildSetKey(ex.id, setNum, "left")] && !!logged[buildSetKey(ex.id, setNum, "right")];
@@ -645,7 +645,7 @@ export default function TrainerLogWorkoutPage() {
           ) : (
             <>
               <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 1fr 72px", gap: 8, padding: "6px 0", marginBottom: 4 }}>
-                <div style={colHdr}>Set</div><div style={colHdr}>Reps done</div><div style={colHdr}>Weight</div><div />
+                <div style={colHdr}>Set</div><div style={colHdr}>{repsColumnLabel(ex.reps)}</div><div style={colHdr}>Weight</div><div />
               </div>
               {Array.from({ length: ex.sets }, (_, i) => i + 1).map(setNum => {
                 const key = buildSetKey(ex.id, setNum, "both");

@@ -6,6 +6,7 @@ import {
   parseRepsInput,
   parseWeightInput,
   repsToText,
+  repsColumnLabel,
   weightToNumber,
   isValidSide,
 } from "@/lib/workout-utils";
@@ -254,5 +255,23 @@ describe("isSetDone", () => {
   // so it sat at 0/4 however much was logged.
   it("does not match a key missing its side segment", () => {
     expect(isSetDone({ "ex1-1": {} }, "ex1", 1, false)).toBe(false);
+  });
+});
+
+describe("repsColumnLabel", () => {
+  // Every shape that actually appears in the gym's programs.
+  it.each(["60 sec", "60 secs", "30 sec", "20 sec", "45 sec", "45 seconds", "2 min", "5 min", "30 mins", ":30", "45 sec plank hold", "hold", "30s"])(
+    "labels %s as time",
+    spec => expect(repsColumnLabel(spec)).toBe("Time done"),
+  );
+
+  it.each(["8", "12", "10/each", "8/each", "8-10/each", "10 reps", "8 reps", "8 reps each leg", "10 reps each side", "10 total", "10 each side", "400meters", "Down and back"])(
+    "labels %s as reps",
+    spec => expect(repsColumnLabel(spec)).toBe("Reps done"),
+  );
+
+  it("falls back to reps for a missing prescription", () => {
+    expect(repsColumnLabel(null)).toBe("Reps done");
+    expect(repsColumnLabel("")).toBe("Reps done");
   });
 });

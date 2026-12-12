@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { ClientBottomNav } from "@/app/components/ClientBottomNav";
-import { buildSetKey, calcTotalSets, findPersonalRecords, isCountedReps, isExerciseDone, isSetDone, parseRepsInput, parseWeightInput, repsInputMode, repsToText, totalVolumeLbs, volumeAs, weightToNumber, type PersonalRecord, type Side } from "@/lib/workout-utils";
+import { buildSetKey, calcTotalSets, findPersonalRecords, isCountedReps, repsColumnLabel, isExerciseDone, isSetDone, parseRepsInput, parseWeightInput, repsInputMode, repsToText, totalVolumeLbs, volumeAs, weightToNumber, type PersonalRecord, type Side } from "@/lib/workout-utils";
 import { HomeLink } from "@/app/components/HomeLink";
 import { getYouTubeId } from "@/lib/youtube";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/workout-draft";
@@ -542,7 +542,7 @@ export default function WorkoutSessionPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "44px 36px 1fr 1fr 64px", gap: 6, padding: "8px 0 6px", borderBottom: "1px solid #F4F7FA", marginBottom: 4 }}>
                   <div style={colHdr}>Set</div>
                   <div style={colHdr}>Side</div>
-                  <div style={colHdr}>Reps done</div>
+                  <div style={colHdr}>{repsColumnLabel(ex.reps)}</div>
                   <div style={colHdr}>Weight</div>
                   <div />
                 </div>
@@ -607,7 +607,7 @@ export default function WorkoutSessionPage() {
               <>
                 <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 1fr 72px", gap: 8, padding: "8px 0 6px", borderBottom: "1px solid #F4F7FA", marginBottom: 4 }}>
                   <div style={colHdr}>Set</div>
-                  <div style={colHdr}>Reps done</div>
+                  <div style={colHdr}>{repsColumnLabel(ex.reps)}</div>
                   <div style={colHdr}>Weight</div>
                   <div />
                 </div>

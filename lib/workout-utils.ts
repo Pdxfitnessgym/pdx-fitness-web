@@ -203,3 +203,18 @@ export function isSetDone(
   }
   return Boolean(logged[buildSetKey(exerciseId, setNum, "both")]);
 }
+
+// A prescription can be a duration rather than a count — "60 sec", "2 min",
+// ":30", "hold" — and labelling that column "Reps done" told clients to count
+// something they were meant to time. Specs like "10/each" or "8 reps" are still
+// rep counts, so they keep the rep label.
+export function isTimedReps(spec: string | null | undefined): boolean {
+  if (!spec) return false;
+  if (/^\s*:\d/.test(spec)) return true; // ":30"
+  if (/\d\s*(?:s|m)\b/i.test(spec)) return true; // "30s", "2 m" — the \b stops it
+  return /\b(?:sec|secs|second|seconds|min|mins|minute|minutes|hr|hrs|hour|hours|hold)\b/i.test(spec);
+}
+
+export function repsColumnLabel(spec: string | null | undefined): string {
+  return isTimedReps(spec) ? "Time done" : "Reps done";
+}
