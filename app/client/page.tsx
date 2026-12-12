@@ -6,6 +6,7 @@ import { LogoutButton } from "@/app/components/LogoutButton";
 import { ClientBottomNav } from "@/app/components/ClientBottomNav";
 import { DashboardHabits } from "@/app/components/DashboardHabits";
 import { RecentWorkouts } from "@/app/components/RecentWorkouts";
+import { ResumeWorkoutPrompt } from "@/app/components/ResumeWorkoutPrompt";
 import { GYM_TZ, formatGymDate, formatGymTime, gymDaysUntil, gymDayRange } from "@/lib/time";
 import { activeWeekFor, currentProgramWeek, hasGuideContent, type WeekGuide } from "@/lib/program-week";
 
@@ -154,8 +155,37 @@ export default async function ClientDashboard() {
     .lte("completed_at", dayEnd);
   const doneIds = new Set((doneToday ?? []).map(r => r.workout_id as string));
 
+  // The most recent session left unfinished, to offer on the way in. Clients had
+  // no way to find these: the home screen said nothing, so work sat unsubmitted
+  // until someone happened to reopen that exact workout.
+  const { data: openLogs } = await supabase
+    .from("workout_logs")
+    .select("id, created_at, workout_id, workouts(name), set_logs(id)")
+    .eq("client_id", user.id)
+    .is("completed_at", null)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  const resumable = ((openLogs ?? []) as unknown as {
+    id: string; created_at: string; workout_id: string | null;
+    workouts: { name: string } | null; set_logs: { id: string }[];
+  }[])
+    // A log with no sets is a workout someone opened and backed out of — there
+    // is nothing to come back to, so don't ask about it.
+    .filter(r => r.workout_id && (r.set_logs ?? []).length > 0)[0] ?? null;
+
   return (
     <div style={{ minHeight: "100dvh", background: "#F4F7FA", paddingBottom: 80 }}>
+      {resumable && (
+        <ResumeWorkoutPrompt
+          logId={resumable.id}
+          workoutId={resumable.workout_id as string}
+          workoutName={resumable.workouts?.name ?? "your workout"}
+          startedAt={resumable.created_at}
+          sets={(resumable.set_logs ?? []).length}
+        />
+      )}
+
       {/* Header */}
       <div style={{ background: "#fff", borderBottom: "1px solid #E2EAF0", padding: "20px 20px 16px" }}>
         <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
