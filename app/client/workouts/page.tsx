@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ClientBottomNav } from "@/app/components/ClientBottomNav";
 import { CalendarSyncCard } from "@/app/components/CalendarSyncCard";
-import { gymDayOfMonth, gymMonthRange, gymToday, gymYearMonth } from "@/lib/time";
+import { formatGymDate, gymDayOfMonth, gymMonthRange, gymToday, gymYearMonth } from "@/lib/time";
 import { activeWeekFor, currentProgramWeek, hasGuideContent, type WeekGuide } from "@/lib/program-week";
 
 
@@ -140,6 +140,31 @@ export default async function ClientWorkoutsPage({
     .order("week_number")
     .order("day_of_week") as { data: WorkoutRow[] | null };
 
+  // Sessions left unfinished, newest first. Only the calendar surfaced these
+  // before, so work sat unsubmitted for weeks because nobody found it.
+  const { data: openRows } = await supabase
+    .from("workout_logs")
+    .select("id, created_at, workout_id, workouts(name), set_logs(id)")
+    .eq("client_id", user.id)
+    .is("completed_at", null)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  const unfinished = ((openRows ?? []) as unknown as {
+    id: string; created_at: string; workout_id: string | null;
+    workouts: { name: string } | null; set_logs: { id: string }[];
+  }[])
+    .map(r => ({
+      id: r.id,
+      workoutId: r.workout_id,
+      name: r.workouts?.name ?? "Workout",
+      sets: (r.set_logs ?? []).length,
+      startedAt: r.created_at,
+    }))
+    // An empty log is just a workout someone opened — nothing to come back to.
+    .filter(r => r.sets > 0 && r.workoutId)
+    .slice(0, 5);
+
   // The week guide — the one-pager for where they are in the program right now.
   const { data: weekGuides } = await supabase
     .from("program_weeks")
@@ -195,6 +220,35 @@ export default async function ClientWorkoutsPage({
             </div>
             <div style={{ color: "#0F766E", fontSize: 18 }}>›</div>
           </Link>
+        )}
+
+        {unfinished.length > 0 && (
+          <div style={{ background: "#FFFBEB", border: "1.5px solid #FCD34D", borderRadius: 14, padding: "14px 16px" }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "#92400E", marginBottom: 2 }}>
+              {unfinished.length === 1 ? "You have an unfinished workout" : `${unfinished.length} unfinished workouts`}
+            </div>
+            <div style={{ fontSize: 12, color: "#92400E", opacity: 0.85, marginBottom: 10 }}>
+              Your sets are saved. Pick one up to change it or mark it done.
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+              {unfinished.map(u => (
+                <Link
+                  key={u.id}
+                  href={`/client/workouts/${u.workoutId}?resume=${u.id}`}
+                  style={{ background: "#fff", borderRadius: 10, border: "1px solid #FDE68A", padding: "11px 13px", textDecoration: "none", display: "flex", alignItems: "center", gap: 11 }}
+                >
+                  <span style={{ fontSize: 17, flexShrink: 0 }}>⏳</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#0D1827" }}>{u.name}</span>
+                    <span style={{ display: "block", fontSize: 12, color: "#92400E" }}>
+                      {formatGymDate(u.startedAt)} · {u.sets} set{u.sets === 1 ? "" : "s"} saved
+                    </span>
+                  </span>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: "#B45309", flexShrink: 0 }}>Finish →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Program workouts — this week only */}

@@ -7,6 +7,7 @@ import { ClientBottomNav } from "@/app/components/ClientBottomNav";
 import { buildSetKey, calcTotalSets, findPersonalRecords, isCountedReps, isExerciseDone, isSetDone, parseRepsInput, parseWeightInput, repsInputMode, repsToText, totalVolumeLbs, volumeAs, weightToNumber, type PersonalRecord, type Side } from "@/lib/workout-utils";
 import { HomeLink } from "@/app/components/HomeLink";
 import { getYouTubeId } from "@/lib/youtube";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/workout-draft";
 import { GYM_TZ, gymDayRange } from "@/lib/time";
 import { RpeScale } from "@/app/components/RpeScale";
 
@@ -90,6 +91,11 @@ export default function WorkoutSessionPage() {
         return;
       }
       setUserId(user.id);
+
+      // Anything typed but not logged before the app was closed. Restored first
+      // so a later auto-fill only tops up the boxes still blank.
+      const draft = loadDraft(user.id, workoutId);
+      if (Object.keys(draft).length > 0) setInputs(prev => ({ ...draft, ...prev }));
 
       // created_at is a timestamptz, so a bare "YYYY-MM-DD" was read as UTC
       // midnight — an evening session counted as tomorrow's, and the next day
@@ -268,17 +274,9 @@ export default function WorkoutSessionPage() {
   const startWorkout = useCallback(async () => {
     unlockAudio();
     if (!userId) return;
-    const supabase = createClient();
-    let logId = workoutLogId;
-    if (!logId) {
-      const { data, error } = await supabase.from("workout_logs").insert({ client_id: userId, workout_id: workoutId }).select("id").single();
-      if (error || !data?.id) {
-        alert("Could not start workout. Please check your connection and try again.");
-        return;
-      }
-      logId = data.id;
-      setWorkoutLogId(logId);
-    }
+    // Deliberately no row yet. Creating one on Start left an empty log behind
+    // every time someone opened a workout and backed out — the first logged set
+    // creates it instead (see ensureLog in handleLogSet).
     setMode("session");
   }, [workoutId, workoutLogId, userId]);
 
@@ -287,10 +285,6 @@ export default function WorkoutSessionPage() {
     const key: SetKey = buildSetKey(exerciseId, setNum, side);
     const inp = inputs[key] ?? { reps: "", weight: "" };
     if (!userId) return;
-    if (!workoutLogId) {
-      alert("Workout not started yet. Please tap 'Start Workout' first.");
-      return;
-    }
 
     const ex = exercises.find(e => e.id === exerciseId);
     // A counted prescription needs a real number typed in. One described
@@ -305,9 +299,25 @@ export default function WorkoutSessionPage() {
     setLogged(prev => ({ ...prev, [key]: { reps, weight } }));
 
     const supabase = createClient();
+
+    // The log row is created by the first set, not by tapping Start, so a
+    // workout someone opens and abandons leaves nothing behind.
+    let logId = workoutLogId;
+    if (!logId) {
+      const { data, error } = await supabase
+        .from("workout_logs").insert({ client_id: userId, workout_id: workoutId }).select("id").single();
+      if (error || !data?.id) {
+        setLogged(prev => { const n = { ...prev }; delete n[key]; return n; });
+        alert("Couldn't save that set. Check your connection and try again.");
+        return;
+      }
+      logId = data.id;
+      setWorkoutLogId(logId);
+    }
+
     await supabase.from("set_logs").upsert({
       client_id: userId,
-      workout_log_id: workoutLogId,
+      workout_log_id: logId,
       exercise_id: exerciseId,
       set_number: setNum,
       reps_completed: reps,
@@ -335,6 +345,30 @@ export default function WorkoutSessionPage() {
       if (ex && ex.rest_seconds > 0) startTimer(ex.rest_seconds, "exercise");
     }
   }, [inputs, workoutLogId, userId, exercises, prevLogged]);
+
+  // Keep the typed-but-unlogged boxes on the phone. Debounced so typing a weight
+  // doesn't write on every keystroke, and flushed on the way out — backgrounding
+  // the app is the moment before it gets force-quit or killed for memory.
+  useEffect(() => {
+    if (!userId || mode !== "session") return;
+    const t = setTimeout(() => saveDraft(userId, workoutId, inputs), 600);
+    return () => clearTimeout(t);
+  }, [inputs, userId, workoutId, mode]);
+
+  useEffect(() => {
+    if (!userId) return;
+    // pagehide can fire while the page still reads as visible, so it saves
+    // unconditionally; the write is cheap and overwriting with the same values
+    // is harmless.
+    const onHide = () => { if (document.visibilityState === "hidden") saveDraft(userId, workoutId, inputs); };
+    const onPageHide = () => saveDraft(userId, workoutId, inputs);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [inputs, userId, workoutId]);
 
   function toggleAutoFill() {
     const next = !autoFill;
@@ -390,6 +424,8 @@ export default function WorkoutSessionPage() {
       setRecords(findPersonalRecords(done, past ?? []));
     }
     fetch("/api/push/workout-complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workoutId }) }).catch(() => {});
+    // The session is done, so the saved draft must not come back next time.
+    clearDraft(userId, workoutId);
     setMode("share");
     setCompleting(false);
   }, [workoutLogId, workoutId, userId, exercises, logged, resumedStartedAt]);
