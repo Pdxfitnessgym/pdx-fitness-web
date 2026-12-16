@@ -152,9 +152,11 @@ export default function WorkoutSessionPage() {
         }
       }
 
+      // Most recent finished session, even one from earlier today — an
+      // open session (today's in-progress one) is never "last time".
       const { data: prevLog } = await supabase
         .from("workout_logs").select("id").eq("client_id", user.id).eq("workout_id", workoutId)
-        .lt("created_at", dayStart).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        .not("completed_at", "is", null).order("completed_at", { ascending: false }).limit(1).maybeSingle();
 
       if (prevLog) {
         const { data: sl } = await supabase.from("set_logs").select("exercise_id, set_number, reps_completed, weight_lbs, side").eq("workout_log_id", prevLog.id);
