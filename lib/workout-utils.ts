@@ -75,41 +75,90 @@ export function totalVolumeLbs(sets: { reps: string | null; weight: number | nul
 }
 
 // A light, accurate size comparison — only once the number is big enough to mean something.
-// Heaviest first, so the phrase lands on a small count of a big thing rather
-// than "700 house cats". Weights are rough on purpose — the point is the image.
+// Heaviest first. Weights are rough on purpose — the point is the image.
 const THINGS: { lbs: number; emoji: string; one: string; many: string }[] = [
+  { lbs: 165000, emoji: "🚀", one: "a space shuttle", many: "space shuttles" },
+  { lbs: 100000, emoji: "🏠", one: "a small house", many: "small houses" },
   { lbs: 80000, emoji: "🐋", one: "a humpback whale", many: "humpback whales" },
   { lbs: 40000, emoji: "🦕", one: "a brachiosaurus leg", many: "brachiosaurus legs" },
+  { lbs: 38000, emoji: "🚒", one: "a fire truck", many: "fire trucks" },
+  { lbs: 28000, emoji: "🗿", one: "an Easter Island head", many: "Easter Island heads" },
   { lbs: 25000, emoji: "🚌", one: "a school bus", many: "school buses" },
   { lbs: 16000, emoji: "🚚", one: "a delivery truck", many: "delivery trucks" },
+  { lbs: 15000, emoji: "🦖", one: "a T. rex", many: "T. rexes" },
   { lbs: 12000, emoji: "🐘", one: "an elephant", many: "elephants" },
+  { lbs: 11500, emoji: "🚁", one: "a Black Hawk helicopter", many: "Black Hawk helicopters" },
+  { lbs: 10000, emoji: "🍦", one: "an ice cream truck", many: "ice cream trucks" },
+  { lbs: 9000, emoji: "🚑", one: "an ambulance", many: "ambulances" },
+  { lbs: 8000, emoji: "🐳", one: "an orca", many: "orcas" },
+  { lbs: 7000, emoji: "🚜", one: "a tractor", many: "tractors" },
+  { lbs: 5500, emoji: "🚐", one: "a camper van", many: "camper vans" },
   { lbs: 5000, emoji: "🦏", one: "a rhino", many: "rhinos" },
+  { lbs: 4500, emoji: "🛻", one: "a pickup truck", many: "pickup trucks" },
   { lbs: 3500, emoji: "🦛", one: "a hippo", many: "hippos" },
+  { lbs: 3200, emoji: "🚤", one: "a speedboat", many: "speedboats" },
   { lbs: 2900, emoji: "🚗", one: "a small car", many: "small cars" },
+  { lbs: 2700, emoji: "🦭", one: "a walrus", many: "walruses" },
+  { lbs: 2600, emoji: "🦒", one: "a giraffe", many: "giraffes" },
+  { lbs: 2300, emoji: "🦈", one: "a great white shark", many: "great white sharks" },
+  { lbs: 2100, emoji: "🔔", one: "a Liberty Bell", many: "Liberty Bells" },
+  { lbs: 2000, emoji: "🦬", one: "a bison", many: "bison" },
+  { lbs: 1900, emoji: "🎃", one: "a prize-winning pumpkin", many: "prize-winning pumpkins" },
+  { lbs: 1750, emoji: "🏎️", one: "a Formula 1 car", many: "Formula 1 cars" },
   { lbs: 1600, emoji: "🐄", one: "a cow", many: "cows" },
+  { lbs: 1400, emoji: "🐊", one: "a saltwater crocodile", many: "saltwater crocodiles" },
   { lbs: 1200, emoji: "🐻‍❄️", one: "a polar bear", many: "polar bears" },
+  { lbs: 1100, emoji: "🐫", one: "a camel", many: "camels" },
   { lbs: 1000, emoji: "🐴", one: "a horse", many: "horses" },
+  { lbs: 900, emoji: "🥤", one: "a vending machine", many: "vending machines" },
   { lbs: 800, emoji: "🎹", one: "a grand piano", many: "grand pianos" },
+  { lbs: 750, emoji: "🛺", one: "a tuk-tuk", many: "tuk-tuks" },
+  { lbs: 700, emoji: "🦓", one: "a zebra", many: "zebras" },
   { lbs: 600, emoji: "🐻", one: "a grizzly bear", many: "grizzly bears" },
+  { lbs: 550, emoji: "🛁", one: "a full bathtub", many: "full bathtubs" },
+  { lbs: 500, emoji: "🐅", one: "a tiger", many: "tigers" },
+  { lbs: 450, emoji: "🏍️", one: "a motorcycle", many: "motorcycles" },
+  { lbs: 420, emoji: "🦁", one: "a lion", many: "lions" },
   { lbs: 400, emoji: "🛵", one: "a scooter", many: "scooters" },
+  { lbs: 350, emoji: "🦙", one: "a llama", many: "llamas" },
+  { lbs: 275, emoji: "🧊", one: "a refrigerator", many: "refrigerators" },
   { lbs: 250, emoji: "🦍", one: "a gorilla", many: "gorillas" },
+  { lbs: 240, emoji: "🎰", one: "a slot machine", many: "slot machines" },
+  { lbs: 220, emoji: "🐼", one: "a giant panda", many: "giant pandas" },
+  { lbs: 200, emoji: "🐗", one: "a wild boar", many: "wild boars" },
   { lbs: 180, emoji: "🧍", one: "a fully grown human", many: "fully grown humans" },
+  { lbs: 160, emoji: "🍺", one: "a full keg", many: "full kegs" },
+  { lbs: 150, emoji: "🦘", one: "a kangaroo", many: "kangaroos" },
   { lbs: 120, emoji: "🐧", one: "an emperor penguin huddle", many: "emperor penguin huddles" },
+  { lbs: 110, emoji: "🐙", one: "a giant octopus", many: "giant octopuses" },
   { lbs: 90, emoji: "🐕", one: "a golden retriever", many: "golden retrievers" },
+  { lbs: 85, emoji: "🚽", one: "a toilet", many: "toilets" },
   { lbs: 40, emoji: "🐢", one: "a sea turtle", many: "sea turtles" },
+  { lbs: 30, emoji: "🚲", one: "a bicycle", many: "bicycles" },
+  { lbs: 20, emoji: "🍉", one: "a watermelon", many: "watermelons" },
+  { lbs: 15, emoji: "🎳", one: "a bowling ball", many: "bowling balls" },
   { lbs: 10, emoji: "🐈", one: "a house cat", many: "house cats" },
 ];
 
 export type VolumeComparison = { emoji: string; phrase: string };
 
+// Past this many the picture stops working ("700 house cats").
+const MAX_COUNT = 12;
+
+// Picks among everything that fits the total, so similar sessions don't all get
+// the same animal. Keyed off the total itself, not random, so it holds still
+// across re-renders and reads the same for the client and the trainer.
 export function volumeAs(lbs: number): VolumeComparison | null {
-  for (const t of THINGS) {
-    // Must actually reach the thing's weight before claiming one of it
-    if (lbs < t.lbs) continue;
+  // Must actually reach the thing's weight before claiming one of it
+  const reached = THINGS.filter(t => lbs >= t.lbs);
+  if (reached.length === 0) return null;
+  const close = reached.filter(t => {
     const n = Math.round(lbs / t.lbs);
-    return { emoji: t.emoji, phrase: n === 1 ? t.one : `${n.toLocaleString()} ${t.many}` };
-  }
-  return null;
+    return n <= MAX_COUNT && Math.abs(n * t.lbs - lbs) <= lbs * 0.1;
+  });
+  const t = close.length > 0 ? close[Math.round(lbs) % close.length] : reached[0];
+  const n = Math.round(lbs / t.lbs);
+  return { emoji: t.emoji, phrase: n === 1 ? t.one : `${n.toLocaleString()} ${t.many}` };
 }
 
 // Kept for the trainer's logging screen, which shows it inline.

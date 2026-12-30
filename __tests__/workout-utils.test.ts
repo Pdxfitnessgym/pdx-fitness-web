@@ -9,6 +9,7 @@ import {
   repsColumnLabel,
   weightToNumber,
   isValidSide,
+  volumeAs,
 } from "@/lib/workout-utils";
 
 // ── buildSetKey ────────────────────────────────────────────────────────────────
@@ -273,5 +274,28 @@ describe("repsColumnLabel", () => {
   it("falls back to reps for a missing prescription", () => {
     expect(repsColumnLabel(null)).toBe("Reps done");
     expect(repsColumnLabel("")).toBe("Reps done");
+  });
+});
+
+describe("volumeAs", () => {
+  it("returns null below the lightest thing", () => {
+    expect(volumeAs(5)).toBeNull();
+  });
+
+  it("gives the same answer for the same total", () => {
+    expect(volumeAs(7084)).toEqual(volumeAs(7084));
+  });
+
+  it("varies across a typical range of totals", () => {
+    const seen = new Set<string>();
+    for (let lbs = 5000; lbs < 12000; lbs += 85) seen.add(volumeAs(lbs)!.emoji);
+    expect(seen.size).toBeGreaterThan(10);
+  });
+
+  it("keeps counts small at normal workout totals", () => {
+    for (let lbs = 500; lbs <= 60000; lbs += 37) {
+      const n = parseInt(volumeAs(lbs)!.phrase.replace(/,/g, ""));
+      if (Number.isFinite(n)) expect(n).toBeLessThanOrEqual(12);
+    }
   });
 });
