@@ -91,16 +91,23 @@ export function SessionsPanel({
       {/* Edit package form */}
       {showPurchased && (
         <form
-          action={async (fd) => { await updateSessionsPurchased(fd); setShowPurchased(false); }}
-          style={{ display: "flex", gap: 8, marginBottom: 16 }}
+          action={async (fd) => {
+            // The trainer types what's left; the profile stores the lifetime total
+            fd.set("sessions_purchased", String(completedCount + Number(fd.get("sessions_remaining"))));
+            await updateSessionsPurchased(fd);
+            setShowPurchased(false);
+          }}
+          style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}
         >
           <input type="hidden" name="client_id" value={clientId} />
+          <label htmlFor="sessions_remaining" style={{ width: "100%", fontSize: 13, fontWeight: 600, color: "#0D1827" }}>Sessions remaining</label>
           <input
+            id="sessions_remaining"
             type="number"
-            name="sessions_purchased"
+            name="sessions_remaining"
             min="0"
-            defaultValue={sessionsPurchased}
-            placeholder="Total sessions"
+            required
+            defaultValue={Math.max(0, remaining)}
             style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #E2EAF0", background: "#F4F7FA", fontSize: 14, color: "#0D1827", outline: "none" }}
           />
           <button type="submit" style={{ padding: "10px 16px", borderRadius: 10, background: "#1B68B4", color: "#fff", fontWeight: 700, fontSize: 14, border: "none", cursor: "pointer" }}>

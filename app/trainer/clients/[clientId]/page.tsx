@@ -83,19 +83,21 @@ export default async function ClientDetailPage({
   let clientGroupIds: string[] = [];
 
   if (tab === "overview") {
-    const [p, ts, sw, aw, gr, gm] = await Promise.all([
+    const [p, ts, sw, aw, gr, gm, cc] = await Promise.all([
       supabase.from("programs").select("id, name, duration_weeks").eq("trainer_id", user.id).order("name"),
       supabase.from("training_sessions").select("id, scheduled_at, status, notes").eq("client_id", clientId).order("scheduled_at", { ascending: false }).limit(20),
       supabase.from("workouts").select("id, name, category, est_duration_mins").eq("trainer_id", user.id).eq("is_standalone", true).eq("is_private", false).order("name"),
       supabase.from("client_workout_assignments").select("workout_id, workouts(id, name, category, est_duration_mins, exercises(count))").eq("client_id", clientId).order("assigned_at", { ascending: false }),
       supabase.from("groups").select("id, name, emoji").order("name"),
       supabase.from("group_members").select("group_id").eq("user_id", clientId),
+      // Counted separately: the list above stops at 20
+      supabase.from("training_sessions").select("*", { count: "exact", head: true }).eq("client_id", clientId).eq("status", "completed"),
     ]);
     myGroups = gr.data ?? [];
     clientGroupIds = (gm.data ?? []).map((m: { group_id: string }) => m.group_id);
     programs = p.data;
     trainingSessions = ts.data ?? [];
-    completedCount = (trainingSessions ?? []).filter((s: { status: string }) => s.status === "completed").length;
+    completedCount = cc.count ?? 0;
     standaloneWorkouts = sw.data ?? [];
     assignedWorkouts = ((aw.data ?? []) as unknown as { workout_id: string; workouts: StandaloneWorkout | StandaloneWorkout[] }[])
       .map(r => (Array.isArray(r.workouts) ? r.workouts[0] : r.workouts))
